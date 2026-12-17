@@ -55,7 +55,7 @@
               Live IPO &amp; GMP Tracker
             </h1>
             <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-              100% live Mainboard &amp; SME feed via Cloudflare Worker • Click any IPO for GMP, Subscription, Lot Calculator &amp; Official Filings
+              100% live Mainboard &amp; SME feed via Cloudflare Worker • Click any IPO for GMP, Subscription, Lot Calculator, Anchor Allocation &amp; Official Filings
             </p>
           </div>
         </div>
@@ -273,7 +273,7 @@
         <button id="closeApiBtn" type="button" class="text-slate-400 hover:text-slate-700 dark:hover:text-white">✕</button>
       </div>
       <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-        Your tracker pulls live Mainboard &amp; SME IPO data every 60 seconds from this Worker URL, plus on-demand DRHP/RHP/Anchor filings via <code class="px-1 rounded bg-slate-100 dark:bg-slate-800">?docs=</code>.
+        Your tracker pulls live Mainboard &amp; SME IPO data every 60 seconds from this Worker URL, plus on-demand DRHP/RHP/Anchor filings via <code class="px-1 rounded bg-slate-100 dark:bg-slate-800">?docs=</code> and per-IPO Anchor Investor Allocation via <code class="px-1 rounded bg-slate-100 dark:bg-slate-800">?anchorList=</code>.
       </p>
       <div>
         <label for="apiUrlInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Worker URL (GET)</label>
@@ -311,6 +311,7 @@
       let prevGmpMap = new Map();
       let updatedIds = new Set();
       const docsCache = new Map();
+      const anchorAllocCache = new Map();
 
       // DOM refs
       const tableBody = document.getElementById('ipoTableBody');
@@ -557,6 +558,21 @@
         return data.docs;
       }
 
+      // On-demand Anchor Investor Allocation via Worker (?anchorList=)
+      async function fetchAnchorAllocation(item) {
+        if (!item.url) throw new Error('No subscription URL');
+        const subUrl = item.url.replace('/gmp/', '/subscription/');
+        if (anchorAllocCache.has(subUrl)) return anchorAllocCache.get(subUrl);
+
+        const res = await fetch(`${apiUrl}/?anchorList=${encodeURIComponent(subUrl)}`);
+        if (!res.ok) throw new Error(`Anchor HTTP ${res.status}`);
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Failed');
+
+        anchorAllocCache.set(subUrl, data);
+        return data;
+      }
+
       function hydrateDocsTab(item) {
         const listEl = document.getElementById('liveDocsList');
         if (!listEl) return;
@@ -569,7 +585,7 @@
               ['DRHP / UDRHP Filing', docs.drhp],
               ['RHP Filing', docs.rhp],
               ['Final Prospectus', docs.prospectus],
-              ['Anchor Investors List', docs.anchorList]
+              ['Anchor Investors List (PDF/ZIP)', docs.anchorList]
             ];
             listEl.innerHTML = entries.map(([lbl, href]) => href
               ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer"
@@ -586,7 +602,73 @@
           })
           .catch(() => {
             if (activeDetailId !== item.id || activeDetailTab !== 'docs') return;
-            listEl.innerHTML = `<div class="col-span-full text-xs text-slate-400 py-2">Filings not yet indexed on IPOJi for this IPO. Check the InvestorGain page or Anchor Directory below.</div>`;
+            listEl.innerHTML = `<div class="col-span-full text-xs text-slate-400 py-2">Filings not yet indexed on IPOJi for this IPO. Check the Anchor Allocation table below or InvestorGain page.</div>`;
+          });
+      }
+
+      function hydrateAnchorAllocation(item) {
+        const box = document.getElementById('liveAnchorAllocation');
+        if (!box) return;
+
+        fetchAnchorAllocation(item)
+          .then(data => {
+            if (activeDetailId !== item.id || activeDetailTab !== 'docs') return;
+            const s = data.summary || {};
+            const list = data.investors || [];
+
+            if (!list.length && !s.bidDate) {
+              box.innerHTML = `<p class="text-xs text-slate-400">Anchor Investor Allocation not published yet for ${esc(item.name)}.</p>`;
+              return;
+            }
+
+            const cards = [
+              ['Bid Date', s.bidDate],
+              ['Price', s.price],
+              ['% of QIBs', s.qibPct],
+              ['Shares Locked (30 Days)', s.lockin30],
+              ['Shares Locked (90 Days)', s.lockin90],
+            ];
+
+            box.innerHTML = `
+              <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 mb-4">
+                ${cards.map(([lbl, val]) => `
+                  <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-850 p-3">
+                    <div class="text-[10px] uppercase font-semibold text-slate-400">${esc(lbl)}</div>
+                    <div class="text-sm font-bold tabular-nums text-slate-900 dark:text-white mt-0.5">${esc(val || '—')}</div>
+                  </div>
+                `).join('')}
+              </div>
+              ${list.length ? `
+                <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700 max-h-96 overflow-y-auto">
+                  <table class="w-full text-xs text-left">
+                    <thead class="sticky top-0 bg-slate-100 dark:bg-slate-850 border-b border-slate-200 dark:border-slate-700 text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      <tr>
+                        <th class="py-2.5 px-3">#</th>
+                        <th class="py-2.5 px-3">Anchor Investor</th>
+                        <th class="py-2.5 px-3 text-right">Shares Allotted</th>
+                        <th class="py-2.5 px-3 text-right">Amt (₹ Cr)</th>
+                        <th class="py-2.5 px-3 text-right">% Allocation</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                      ${list.map(row => `
+                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                          <td class="py-2.5 px-3 tabular-nums text-slate-400">${esc(row.rank)}</td>
+                          <td class="py-2.5 px-3 font-semibold text-sky-600 dark:text-sky-400">${esc(row.name)}</td>
+                          <td class="py-2.5 px-3 text-right tabular-nums">${esc(row.sharesAllotted)}</td>
+                          <td class="py-2.5 px-3 text-right tabular-nums font-semibold">${esc(row.amountCr)}</td>
+                          <td class="py-2.5 px-3 text-right tabular-nums">${esc(row.allocationPct)}</td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              ` : ''}
+            `;
+          })
+          .catch(() => {
+            if (activeDetailId !== item.id || activeDetailTab !== 'docs') return;
+            box.innerHTML = `<p class="text-xs text-slate-400">Could not load Anchor Investor Allocation table right now.</p>`;
           });
       }
 
@@ -844,17 +926,20 @@
                 <div class="col-span-full text-xs text-slate-400 py-2">Loading official DRHP, RHP, Prospectus &amp; Anchor List...</div>
               </div>
             </div>
-            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-2.5">
-              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Anchor Directory</h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400">
-                Anchor status: <strong>${item.hasAnchor ? 'Confirmed (✅)' : 'None / Pending'}</strong>. 50% of Anchor shares are locked in for 30 days and 50% for 90 days from allotment.
-              </p>
-              <a href="${esc(anchorDirectoryUrl)}" target="_blank" rel="noopener noreferrer"
-                class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline">
-                Open InvestorGain Anchor Investors List ↗
-              </a>
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Anchor Investor Allocation</h3>
+                <a href="${esc(anchorDirectoryUrl)}" target="_blank" rel="noopener noreferrer"
+                  class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline">
+                  All IPOs Directory ↗
+                </a>
+              </div>
+              <div id="liveAnchorAllocation">
+                <p class="text-xs text-slate-400">Loading anchor investor allocation...</p>
+              </div>
             </div>`;
           hydrateDocsTab(item);
+          hydrateAnchorAllocation(item);
         }
       }
 
