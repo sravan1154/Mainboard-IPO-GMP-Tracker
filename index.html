@@ -55,7 +55,7 @@
               Live IPO &amp; GMP Tracker
             </h1>
             <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-              100% live Mainboard &amp; SME feed via Cloudflare Worker • Click any IPO for GMP, Subscription, Lot Calculator, Anchor Allocation &amp; Official Filings
+              GMP &amp; Anchor via InvestorGain • Live Subscription &amp; Filings via IPO Ji
             </p>
           </div>
         </div>
@@ -122,7 +122,7 @@
       </div>
     </header>
 
-    <!-- KPI Summary Cards (dynamically reflect selected segment) -->
+    <!-- KPI Summary Cards -->
     <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 my-5">
       <div class="rounded-2xl border border-emerald-200/80 dark:border-emerald-900/60 bg-white dark:bg-slate-900/90 p-4 shadow-sm">
         <div class="text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Open Now</div>
@@ -209,11 +209,11 @@
 
     <footer class="mt-8 pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
       <p>Disclaimer: Grey Market Premium (GMP) is unofficial and unregulated. Figures are pulled live for informational tracking only.</p>
-      <p>Live source: <span class="font-medium text-slate-700 dark:text-slate-300">InvestorGain &amp; IPOJi</span> via Cloudflare Worker</p>
+      <p>Live source: <span class="font-medium text-slate-700 dark:text-slate-300">InvestorGain &amp; IPO Ji</span> via Cloudflare Worker</p>
     </footer>
   </div>
 
-  <!-- Rich Tabbed IPO Detail Drawer -->
+  <!-- Rich Tabbed IPO Detail Drawer (IPO Ji–style) -->
   <div id="detailModal" class="hidden fixed inset-0 z-40 flex items-center justify-center md:justify-end bg-slate-950/70 backdrop-blur-sm">
     <div class="w-full max-w-3xl h-full md:h-[100vh] bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden">
       <!-- Detail Header -->
@@ -254,6 +254,7 @@
 
         <!-- Tabs -->
         <div id="detailTabs" class="flex items-center gap-1.5 overflow-x-auto mt-4 -mb-5 pb-3">
+          <button data-dtab="gmpsub" class="detail-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors">GMP &amp; Subscription</button>
           <button data-dtab="overview" class="detail-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors">Overview &amp; Timeline</button>
           <button data-dtab="lot" class="detail-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors">Lot Calculator &amp; KPIs</button>
           <button data-dtab="docs" class="detail-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors">Documents &amp; Anchor</button>
@@ -273,7 +274,7 @@
         <button id="closeApiBtn" type="button" class="text-slate-400 hover:text-slate-700 dark:hover:text-white">✕</button>
       </div>
       <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-        Your tracker pulls live Mainboard &amp; SME IPO data every 60 seconds from this Worker URL, plus on-demand DRHP/RHP/Anchor filings via <code class="px-1 rounded bg-slate-100 dark:bg-slate-800">?docs=</code> and per-IPO Anchor Investor Allocation via <code class="px-1 rounded bg-slate-100 dark:bg-slate-800">?anchorList=</code>.
+        Your tracker pulls live GMP from InvestorGain, live Subscription from IPO Ji, DRHP/RHP/Anchor filings via <code class="px-1 rounded bg-slate-100 dark:bg-slate-800">?docs=</code>, and per-IPO Anchor Investor Allocation via <code class="px-1 rounded bg-slate-100 dark:bg-slate-800">?anchorList=</code>.
       </p>
       <div>
         <label for="apiUrlInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Worker URL (GET)</label>
@@ -290,10 +291,10 @@
   <script>
     (function () {
       const DEFAULT_WORKER_URL = 'https://ipo-gmp-proxy.sravankaza6.workers.dev';
-      const THEME_KEY = 'live_ipo_theme_v4';
-      const API_KEY = 'live_ipo_api_url_v4';
-      const SEG_KEY = 'live_ipo_segment_v4';
-      const CACHE_KEY = 'live_ipo_cache_v4';
+      const THEME_KEY = 'live_ipo_theme_v6';
+      const API_KEY = 'live_ipo_api_url_v6';
+      const SEG_KEY = 'live_ipo_segment_v6';
+      const CACHE_KEY = 'live_ipo_cache_v6';
       const REFRESH_INTERVAL = 60;
 
       // State
@@ -304,7 +305,7 @@
       let currentSort = 'default';
       let searchQuery = '';
       let activeDetailId = null;
-      let activeDetailTab = 'overview';
+      let activeDetailTab = 'gmpsub';
       let autoRefreshEnabled = true;
       let secondsLeft = REFRESH_INTERVAL;
       let apiUrl = loadApiUrl();
@@ -361,6 +362,10 @@
         if (val === null || val === undefined || isNaN(val)) return 'TBA';
         const num = Number(val);
         return '₹' + num.toLocaleString('en-IN', { maximumFractionDigits: num % 1 === 0 ? 0 : 2 });
+      }
+      function fmtSub(val) {
+        if (val === null || val === undefined || isNaN(val)) return '—';
+        return `${Number(val).toFixed(2)}x`;
       }
       function fmtDate(iso) {
         if (!iso || iso === '-' || iso === 'TBA') return 'TBA';
@@ -447,6 +452,8 @@
           gmpText: raw.gmpText || (gmp !== null ? fmtInr(gmp) : 'TBA'),
           sub: typeof raw.sub === 'number' ? raw.sub : null,
           subText: raw.subText && raw.subText !== '-' ? raw.subText : '—',
+          subSource: raw.subSource || 'investorgain',
+          subDetails: raw.subDetails && typeof raw.subDetails === 'object' ? raw.subDetails : null,
           price,
           lot,
           minInv: price && lot ? price * lot : null,
@@ -462,7 +469,7 @@
         };
       }
 
-      // 100% Live Fetch from Cloudflare Worker
+      // Live Fetch from Cloudflare Worker
       async function fetchLiveFeed(isManual = false) {
         const icon = document.getElementById('refreshIcon');
         const badge = document.getElementById('feedModeBadge');
@@ -478,7 +485,6 @@
           const rows = Array.isArray(payload) ? payload : (Array.isArray(payload.ipos) ? payload.ipos : []);
           const normalized = rows.map(normalizeWorkerItem).filter(i => i.name);
 
-          // Highlight changed GMP / Sub rows
           normalized.forEach(item => {
             const prev = prevGmpMap.get(item.id);
             if (prev && (prev.gmp !== item.gmp || prev.sub !== item.sub)) {
@@ -771,7 +777,10 @@
               ${item.gmpUpdatedAt ? `<div class="text-[10px] font-normal text-slate-400 tabular-nums">${esc(item.gmpUpdatedAt)}</div>` : ''}
             </td>
             <td class="py-3.5 px-3 whitespace-nowrap text-xs">${pctHtml}</td>
-            <td class="py-3.5 px-3 whitespace-nowrap text-xs font-semibold tabular-nums ${item.sub ? 'text-sky-600 dark:text-sky-400' : 'text-slate-400'}">${esc(item.subText)}</td>
+            <td class="py-3.5 px-3 whitespace-nowrap text-xs font-semibold tabular-nums ${item.sub ? 'text-sky-600 dark:text-sky-400' : 'text-slate-400'}">
+              ${esc(item.subText)}
+              ${item.subSource === 'ipoji' ? `<div class="text-[9px] font-normal text-emerald-500">IPO Ji</div>` : ''}
+            </td>
             <td class="py-3.5 px-3 whitespace-nowrap text-xs tabular-nums text-slate-600 dark:text-slate-300">${esc(item.size)}</td>
             <td class="py-3.5 px-5 text-right whitespace-nowrap">
               ${item.lot ? `<div class="tabular-nums text-xs"><div class="font-semibold text-slate-800 dark:text-slate-200">${item.lot} sh</div><div class="text-slate-400">${fmtInr(item.minInv)}</div></div>` : '<span class="text-xs text-slate-400">TBA</span>'}
@@ -803,7 +812,7 @@
       // Detail Drawer
       function openDetail(id) {
         activeDetailId = id;
-        activeDetailTab = 'overview';
+        activeDetailTab = 'gmpsub'; // Opens directly to GMP (first) & Subscription (second)
         renderDetailBody();
         detailModal.classList.remove('hidden');
       }
@@ -819,7 +828,7 @@
         document.getElementById('dGmpGain').innerHTML = item.gmp !== null
           ? `${fmtInr(item.gmp)}${item.gmpPercent !== null ? ` (${item.gmpPercent > 0 ? '+' : ''}${item.gmpPercent.toFixed(2)}%)` : ''}${item.gmpUpdatedAt ? `<div class="text-[10px] font-normal text-slate-400 mt-0.5">${esc(item.gmpUpdatedAt)}</div>` : ''}`
           : 'TBA';
-        document.getElementById('dTotalSub').textContent = item.subText;
+        document.getElementById('dTotalSub').innerHTML = `${esc(item.subText)}${item.subSource === 'ipoji' ? `<div class="text-[10px] font-normal text-emerald-500 mt-0.5">IPO Ji Live</div>` : ''}`;
 
         document.querySelectorAll('.detail-tab').forEach(btn => {
           btn.className = btn.dataset.dtab === activeDetailTab
@@ -828,12 +837,113 @@
         });
       }
 
+      function renderSubscriptionCard(item) {
+        const sd = item.subDetails;
+        if (!sd) {
+          return item.sub !== null ? `
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-2">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Live Subscription</h3>
+                <span class="text-[10px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500">InvestorGain</span>
+              </div>
+              <div class="text-2xl font-extrabold tabular-nums text-sky-600 dark:text-sky-400">${esc(item.subText)}</div>
+            </div>` : `<div class="rounded-2xl border border-slate-200 dark:border-slate-800 p-4 text-xs text-slate-400">Subscription data not published yet.</div>`;
+        }
+
+        const bars = [
+          { label: 'QIB', val: sd.qib, color: 'bg-indigo-500' },
+          { label: 'NII / HNI', val: sd.nii, color: 'bg-amber-500' },
+          { label: 'Retail (RII)', val: sd.retail, color: 'bg-emerald-500' },
+          { label: 'Total', val: item.sub, color: 'bg-sky-500' },
+        ];
+
+        return `
+          <div class="rounded-2xl border border-sky-200/80 dark:border-sky-900/60 bg-sky-50/40 dark:bg-sky-950/20 p-4 sm:p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300">Subscription Status</h3>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">IPO Ji Live</span>
+              </div>
+              ${sd.updatedAt ? `<span class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">Updated ${esc(sd.updatedAt)}</span>` : ''}
+            </div>
+
+            <!-- Category Summary Cards -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              ${bars.map((b, idx) => `
+                <div class="rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-3">
+                  <div class="text-[10px] uppercase font-semibold text-slate-400">${b.label}</div>
+                  <div class="text-lg font-extrabold tabular-nums mt-0.5 ${idx === 3 ? 'text-sky-600 dark:text-sky-400' : 'text-slate-900 dark:text-white'}">${fmtSub(b.val)}</div>
+                </div>
+              `).join('')}
+            </div>
+
+            <!-- IPO Ji–style Horizontal Bars (capped at 10x visual scale against 1x line) -->
+            <div class="space-y-2.5 pt-1">
+              ${bars.map(b => {
+                const num = typeof b.val === 'number' ? b.val : 0;
+                const widthPct = Math.min(100, (num / 10) * 100);
+                return `
+                  <div class="flex items-center gap-3 text-xs">
+                    <span class="w-20 font-semibold text-slate-600 dark:text-slate-300 shrink-0">${b.label}</span>
+                    <div class="relative flex-1 h-2.5 rounded-full bg-slate-200/80 dark:bg-slate-800 overflow-hidden">
+                      <div class="h-full rounded-full ${b.color} transition-all duration-500" style="width:${widthPct}%"></div>
+                      <span class="absolute top-0 bottom-0 w-px bg-slate-400/70" style="left:10%" title="1x fully subscribed"></span>
+                    </div>
+                    <span class="w-16 text-right font-bold tabular-nums text-slate-800 dark:text-slate-200 shrink-0">${fmtSub(b.val)}</span>
+                  </div>`;
+              }).join('')}
+              <div class="flex items-center justify-between text-[10px] text-slate-400 pt-1">
+                <span>Bars capped at 10x • Vertical line marks 1x (fully subscribed)</span>
+                ${sd.applications ? `<span>Approx. Applications: <strong class="text-slate-700 dark:text-slate-200 tabular-nums">${esc(sd.applications)}</strong></span>` : ''}
+              </div>
+            </div>
+          </div>`;
+      }
+
       function renderDetailBody() {
         const item = ipos.find(i => i.id === activeDetailId);
         if (!item) return;
         renderDetailHeader();
 
-        if (activeDetailTab === 'overview') {
+        if (activeDetailTab === 'gmpsub') {
+          const estListing = (item.price && typeof item.gmp === 'number') ? item.price + item.gmp : null;
+          detailBody.innerHTML = `
+            <!-- 1. GMP SECTION FIRST (InvestorGain) -->
+            <div class="rounded-2xl border border-emerald-200/80 dark:border-emerald-900/60 bg-emerald-50/40 dark:bg-emerald-950/20 p-4 sm:p-5 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">Grey Market Premium (GMP)</h3>
+                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">InvestorGain</span>
+                </div>
+                ${item.gmpUpdatedAt ? `<span class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">Updated ${esc(item.gmpUpdatedAt)}</span>` : ''}
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div class="rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-3">
+                  <div class="text-[10px] uppercase font-semibold text-slate-400">Current GMP</div>
+                  <div class="text-lg font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400 mt-0.5">${item.gmp !== null ? fmtInr(item.gmp) : 'TBA'}</div>
+                </div>
+                <div class="rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-3">
+                  <div class="text-[10px] uppercase font-semibold text-slate-400">Est. Gain %</div>
+                  <div class="text-lg font-extrabold tabular-nums mt-0.5 ${item.gmpPercent > 0 ? 'text-emerald-600 dark:text-emerald-400' : item.gmpPercent < 0 ? 'text-rose-500' : 'text-slate-400'}">${item.gmpPercent !== null ? `${item.gmpPercent > 0 ? '+' : ''}${item.gmpPercent.toFixed(2)}%` : '—'}</div>
+                </div>
+                <div class="rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-3">
+                  <div class="text-[10px] uppercase font-semibold text-slate-400">Est. Listing Price</div>
+                  <div class="text-lg font-extrabold tabular-nums text-slate-900 dark:text-white mt-0.5">${estListing !== null ? fmtInr(estListing) : 'TBA'}</div>
+                </div>
+                <div class="rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-3">
+                  <div class="text-[10px] uppercase font-semibold text-slate-400">Max Recorded GMP</div>
+                  <div class="text-lg font-extrabold tabular-nums text-slate-900 dark:text-white mt-0.5">${item.maxGmp !== null ? fmtInr(item.maxGmp) : 'TBA'}</div>
+                </div>
+              </div>
+              ${item.url ? `<a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer"
+                class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline pt-1">
+                View day-wise GMP history on InvestorGain ↗
+              </a>` : ''}
+            </div>
+
+            <!-- 2. SUBSCRIPTION SECTION SECOND (IPO Ji Live) -->
+            ${renderSubscriptionCard(item)}`;
+        } else if (activeDetailTab === 'overview') {
           const steps = [
             ['Open Date', fmtDate(item.open)],
             ['Close Date', fmtDate(item.close)],
@@ -921,7 +1031,7 @@
         } else if (activeDetailTab === 'docs') {
           detailBody.innerHTML = `
             <div class="rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
-              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Official Filings (Live via IPOJi)</h3>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Official Filings (Live via IPO Ji)</h3>
               <div id="liveDocsList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div class="col-span-full text-xs text-slate-400 py-2">Loading official DRHP, RHP, Prospectus &amp; Anchor List...</div>
               </div>
@@ -1000,7 +1110,7 @@
         fetchLiveFeed(true);
       });
 
-      // Init: render cached immediately, then pull live feed right away
+      // Init
       render();
       fetchLiveFeed(false);
     })();
