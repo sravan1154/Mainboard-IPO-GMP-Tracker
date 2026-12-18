@@ -169,10 +169,10 @@
         </div>
         <select id="sortSelect" aria-label="Sort IPOs"
           class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 cursor-pointer">
+          <option value="date-desc" selected>Sort: Newest Open Date</option>
           <option value="default">Sort: Calendar (Upcoming → Listed)</option>
           <option value="gain-desc">Sort: Highest GMP %</option>
           <option value="sub-desc">Sort: Highest Subscription</option>
-          <option value="date-desc">Sort: Newest Open Date</option>
           <option value="name-asc">Sort: Name A–Z</option>
         </select>
       </div>
@@ -308,7 +308,7 @@
       let anchorDirectoryUrl = 'https://www.investorgain.com/report/ipo-anchor-investors-list/480/';
       let currentSegment = loadSegment(); // 'IPO' | 'SME' | 'ALL'
       let currentFilter = 'all';
-      let currentSort = 'default';
+      let currentSort = 'date-desc';
       let searchQuery = '';
       let activeDetailId = null;
       let activeDetailTab = 'gmpsub';
