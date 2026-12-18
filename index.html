@@ -276,7 +276,7 @@
         <button id="closeApiBtn" type="button" class="text-slate-400 hover:text-slate-700 dark:hover:text-white">✕</button>
       </div>
       <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-        Your tracker pulls live GMP from InvestorGain, live Subscription from IPO Ji, KPIs/Strengths/Risks via <code class="px-1 rounded bg-slate-100 dark:bg-slate-800">?details=</code>, DRHP/RHP/Anchor filings via <code class="px-1 rounded bg-slate-100 dark:bg-slate-800">?docs=</code>, per-IPO Anchor Investor Allocation via <code class="px-1 rounded bg-slate-100 dark:bg-slate-800">?anchorList=</code>, and persistent daily GMP history via <code class="px-1 rounded bg-slate-100 dark:bg-slate-800">?gmpHistory=</code>.
+        Your tracker pulls live GMP from InvestorGain, live Subscription from IPO Ji, KPIs/Objectives/Reservation via <code class="px-1 rounded bg-slate-100 dark:bg-slate-800">?details=</code>, DRHP/RHP/Anchor filings via <code class="px-1 rounded bg-slate-100 dark:bg-slate-800">?docs=</code>, per-IPO Anchor Investor Allocation via <code class="px-1 rounded bg-slate-100 dark:bg-slate-800">?anchorList=</code>, and persistent daily GMP history via <code class="px-1 rounded bg-slate-100 dark:bg-slate-800">?gmpHistory=</code>.
       </p>
       <div>
         <label for="apiUrlInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Worker URL (GET)</label>
@@ -305,6 +305,7 @@
       let gmpHistory = loadGmpHistory();
       let gmpChartMode = 'gmp'; // 'gmp' | 'pct'
       let gmpChartInstance = null;
+      let reservationChartInstance = null;
       let anchorDirectoryUrl = 'https://www.investorgain.com/report/ipo-anchor-investors-list/480/';
       let currentSegment = loadSegment(); // 'IPO' | 'SME' | 'ALL'
       let currentFilter = 'all';
@@ -329,6 +330,11 @@
       const detailModal = document.getElementById('detailModal');
       const detailBody = document.getElementById('detailBody');
       const apiModal = document.getElementById('apiModal');
+
+      function destroyCharts() {
+        if (gmpChartInstance) { gmpChartInstance.destroy(); gmpChartInstance = null; }
+        if (reservationChartInstance) { reservationChartInstance.destroy(); reservationChartInstance = null; }
+      }
 
       // Storage helpers
       function loadCachedIpos() {
@@ -509,13 +515,9 @@
       applyTheme((() => { try { return localStorage.getItem(THEME_KEY) || 'dark'; } catch (e) { return 'dark'; } })());
       document.getElementById('themeToggle').addEventListener('click', () => {
         applyTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark');
-        if (activeDetailId && activeDetailTab === 'gmpsub') {
-          const item = ipos.find(i => i.id === activeDetailId);
-          if (item) renderGmpChart(item);
-        }
+        if (activeDetailId) renderDetailBody();
       });
 
-      // Normalize Worker item (keeps item.url internally for ?anchorList= & ?details= lookup)
       function normalizeWorkerItem(raw) {
         const price = typeof raw.price === 'number' && raw.price > 0 ? raw.price : null;
         const lot = typeof raw.lot === 'number' && raw.lot > 0 ? raw.lot : null;
@@ -552,7 +554,6 @@
         };
       }
 
-      // Live Fetch from Cloudflare Worker
       async function fetchLiveFeed(isManual = false) {
         const icon = document.getElementById('refreshIcon');
         const badge = document.getElementById('feedModeBadge');
@@ -632,7 +633,7 @@
 
       document.getElementById('refreshNowBtn').addEventListener('click', () => fetchLiveFeed(true));
 
-      // On-demand KPIs & Strengths/Risks Lookup via Worker (?details=)
+      // On-demand KPIs, Reservation & Objectives Lookup via Worker (?details=)
       async function fetchIpoDetails(item) {
         if (!item.url) throw new Error('No detail URL');
         const targetUrl = item.url.replace(/\/(gmp|subscription)\//i, '/ipo/');
@@ -647,11 +648,71 @@
         return data;
       }
 
+      function renderReservationChart(quotas, isFallback) {
+        const canvas = document.getElementById('reservationPieCanvas');
+        const legendBox = document.getElementById('reservationLegend');
+        const noteEl = document.getElementById('reservationNote');
+        if (!canvas || typeof Chart === 'undefined') return;
+
+        if (reservationChartInstance) {
+          reservationChartInstance.destroy();
+          reservationChartInstance = null;
+        }
+
+        const palette = ['#6366f1', '#f59e0b', '#10b981', '#0ea5e9', '#a855f7'];
+        const labels = quotas.map(q => q.label);
+        const values = quotas.map(q => q.pct);
+        const isDark = document.documentElement.classList.contains('dark');
+
+        reservationChartInstance = new Chart(canvas.getContext('2d'), {
+          type: 'doughnut',
+          data: {
+            labels,
+            datasets: [{
+              data: values,
+              backgroundColor: labels.map((_, idx) => palette[idx % palette.length]),
+              borderColor: isDark ? '#0f172a' : '#ffffff',
+              borderWidth: 2
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '58%',
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: isDark ? '#0f172a' : '#1e293b',
+                callbacks: {
+                  label: (c) => ` ${c.label}: ${c.parsed}%`
+                }
+              }
+            }
+          }
+        });
+
+        if (legendBox) {
+          legendBox.innerHTML = quotas.map((q, idx) => `
+            <div class="flex items-center justify-between text-xs py-1">
+              <span class="flex items-center gap-2 font-medium text-slate-700 dark:text-slate-300">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${palette[idx % palette.length]}"></span>
+                ${esc(q.label)}
+              </span>
+              <span class="font-bold tabular-nums text-slate-900 dark:text-white">${esc(q.pct)}%</span>
+            </div>
+          `).join('');
+        }
+        if (noteEl) {
+          noteEl.textContent = isFallback
+            ? 'Standard SEBI quota shown (per-IPO table not listed on IPO Ji yet)'
+            : 'Live quota via IPO Ji';
+        }
+      }
+
       function hydrateLotKpiTab(item) {
         const kpiGrid = document.getElementById('liveKpiGrid');
-        const prosBox = document.getElementById('liveAdvantagesList');
-        const consBox = document.getElementById('liveDisadvantagesList');
-        if (!kpiGrid || !prosBox || !consBox) return;
+        const objBox = document.getElementById('liveObjectivesList');
+        if (!kpiGrid || !objBox) return;
 
         fetchIpoDetails(item)
           .then(data => {
@@ -669,21 +730,37 @@
               kpiGrid.innerHTML = `<div class="col-span-full text-xs text-slate-400 py-2">Additional KPIs not published on the source page yet.</div>`;
             }
 
-            const adv = Array.isArray(data.advantages) ? data.advantages : [];
-            prosBox.innerHTML = adv.length
-              ? adv.map(t => `<li class="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300 leading-relaxed"><span class="text-emerald-500 mt-0.5 shrink-0">✓</span><span>${esc(t)}</span></li>`).join('')
-              : `<li class="text-xs text-slate-400">No strengths/advantages listed yet.</li>`;
+            const rawQuotas = Array.isArray(data.reservation) && data.reservation.length ? data.reservation : null;
+            const fallbackQuotas = item.category === 'SME'
+              ? [
+                  { label: 'QIB / Anchor', pct: 50 },
+                  { label: 'NII / HNI', pct: 15 },
+                  { label: 'Retail', pct: 35 }
+                ]
+              : [
+                  { label: 'QIB', pct: 50 },
+                  { label: 'NII / HNI', pct: 15 },
+                  { label: 'Retail', pct: 35 }
+                ];
+            renderReservationChart(rawQuotas || fallbackQuotas, !rawQuotas);
 
-            const dis = Array.isArray(data.disadvantages) ? data.disadvantages : [];
-            consBox.innerHTML = dis.length
-              ? dis.map(t => `<li class="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300 leading-relaxed"><span class="text-rose-500 mt-0.5 shrink-0">⚠</span><span>${esc(t)}</span></li>`).join('')
-              : `<li class="text-xs text-slate-400">No risks/disadvantages listed yet.</li>`;
+            const objs = Array.isArray(data.objectives) ? data.objectives : [];
+            objBox.innerHTML = objs.length
+              ? objs.map((o, i) => `
+                  <li class="flex items-start justify-between gap-3 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                    <span class="flex items-start gap-2">
+                      <span class="font-bold text-emerald-600 dark:text-emerald-400 tabular-nums shrink-0">${i + 1}.</span>
+                      <span>${esc(o.title)}</span>
+                    </span>
+                    ${o.amount ? `<span class="font-semibold tabular-nums text-slate-900 dark:text-white shrink-0">${esc(o.amount)}</span>` : ''}
+                  </li>
+                `).join('')
+              : `<li class="text-xs text-slate-400">Objects of the issue not published yet for this IPO.</li>`;
           })
           .catch(() => {
             if (activeDetailId !== item.id || activeDetailTab !== 'lot') return;
             kpiGrid.innerHTML = `<div class="col-span-full text-xs text-slate-400 py-2">Could not load extra KPIs right now.</div>`;
-            prosBox.innerHTML = `<li class="text-xs text-slate-400">Unavailable right now.</li>`;
-            consBox.innerHTML = `<li class="text-xs text-slate-400">Unavailable right now.</li>`;
+            objBox.innerHTML = `<li class="text-xs text-slate-400">Unavailable right now.</li>`;
           });
       }
 
@@ -1115,6 +1192,7 @@
       function renderDetailBody() {
         const item = ipos.find(i => i.id === activeDetailId);
         if (!item) return;
+        destroyCharts();
         renderDetailHeader();
 
         if (activeDetailTab === 'gmpsub') {
@@ -1174,7 +1252,6 @@
             });
           });
 
-          // Merge server-side Cloudflare KV history across devices
           fetch(`${apiUrl}/?gmpHistory=${encodeURIComponent(item.id)}`)
             .then(r => r.ok ? r.json() : null)
             .then(d => {
@@ -1186,9 +1263,7 @@
               saveGmpHistory();
               const updatedSeries = gmpHistory[item.id];
               const metaEl = document.getElementById('gmpTrendMeta');
-              if (metaEl) {
-                metaEl.textContent = `${updatedSeries.length} daily snapshot${updatedSeries.length === 1 ? '' : 's'} synced via KV`;
-              }
+              if (metaEl) metaEl.textContent = `${updatedSeries.length} daily snapshot${updatedSeries.length === 1 ? '' : 's'} synced via KV`;
               const emptyEl = document.getElementById('gmpTrendEmpty');
               if (emptyEl && updatedSeries.length) {
                 emptyEl.outerHTML = `<div class="relative h-44 w-full"><canvas id="gmpTrendCanvas"></canvas></div>`;
@@ -1266,21 +1341,33 @@
             <div class="space-y-2.5">
               <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Key Financial KPIs</h3>
               <div id="liveKpiGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                <div class="col-span-full text-xs text-slate-400 py-2">Loading ROE, ROCE, EPS, Debt/Equity &amp; more...</div>
+                <div class="col-span-full text-xs text-slate-400 py-2">Loading ROE, ROCE, EPS, Market Cap &amp; more...</div>
               </div>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div class="rounded-2xl border border-emerald-200/80 dark:border-emerald-900/60 bg-emerald-50/40 dark:bg-emerald-950/20 p-4 space-y-2.5">
-                <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">Advantages (Strengths)</h3>
-                <ul id="liveAdvantagesList" class="space-y-2">
-                  <li class="text-xs text-slate-400">Loading strengths...</li>
-                </ul>
+              <!-- IPO Reservation Pie Chart (IPO Ji style) -->
+              <div class="rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">IPO Reservation Quota</h3>
+                  <span id="reservationNote" class="text-[10px] text-slate-400">Loading...</span>
+                </div>
+                <div class="flex flex-col sm:flex-row items-center gap-4">
+                  <div class="relative w-36 h-36 shrink-0">
+                    <canvas id="reservationPieCanvas"></canvas>
+                  </div>
+                  <div id="reservationLegend" class="flex-1 w-full divide-y divide-slate-100 dark:divide-slate-800"></div>
+                </div>
               </div>
-              <div class="rounded-2xl border border-rose-200/80 dark:border-rose-900/60 bg-rose-50/40 dark:bg-rose-950/20 p-4 space-y-2.5">
-                <h3 class="text-xs font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300">Disadvantages (Risks)</h3>
-                <ul id="liveDisadvantagesList" class="space-y-2">
-                  <li class="text-xs text-slate-400">Loading risks...</li>
+
+              <!-- Objects of the Issue (InvestorGain) -->
+              <div class="rounded-2xl border border-emerald-200/80 dark:border-emerald-900/60 bg-emerald-50/40 dark:bg-emerald-950/20 p-4 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">Objects of the Issue</h3>
+                  <span class="text-[10px] text-slate-400">InvestorGain</span>
+                </div>
+                <ul id="liveObjectivesList" class="space-y-2">
+                  <li class="text-xs text-slate-400">Loading issue objectives...</li>
                 </ul>
               </div>
             </div>
@@ -1326,8 +1413,13 @@
       }
 
       // Event wiring
-      document.getElementById('closeDetailBtn').addEventListener('click', () => { detailModal.classList.add('hidden'); activeDetailId = null; });
-      detailModal.addEventListener('click', e => { if (e.target === detailModal) { detailModal.classList.add('hidden'); activeDetailId = null; } });
+      function closeDetail() {
+        destroyCharts();
+        detailModal.classList.add('hidden');
+        activeDetailId = null;
+      }
+      document.getElementById('closeDetailBtn').addEventListener('click', closeDetail);
+      detailModal.addEventListener('click', e => { if (e.target === detailModal) closeDetail(); });
       document.querySelectorAll('.detail-tab').forEach(btn => {
         btn.addEventListener('click', () => { activeDetailTab = btn.dataset.dtab; renderDetailBody(); });
       });
