@@ -276,7 +276,7 @@
         <button id="closeApiBtn" type="button" class="text-slate-400 hover:text-slate-700 dark:hover:text-white">✕</button>
       </div>
       <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-        Your tracker pulls live GMP from InvestorGain, live Subscription from IPO Ji, DRHP/RHP/Anchor filings via <code class="px-1 rounded bg-slate-100 dark:bg-slate-800">?docs=</code>, per-IPO Anchor Investor Allocation via <code class="px-1 rounded bg-slate-100 dark:bg-slate-800">?anchorList=</code>, and persistent daily GMP history via <code class="px-1 rounded bg-slate-100 dark:bg-slate-800">?gmpHistory=</code>.
+        Your tracker pulls live GMP from InvestorGain, live Subscription from IPO Ji, KPIs/Strengths/Risks via <code class="px-1 rounded bg-slate-100 dark:bg-slate-800">?details=</code>, DRHP/RHP/Anchor filings via <code class="px-1 rounded bg-slate-100 dark:bg-slate-800">?docs=</code>, per-IPO Anchor Investor Allocation via <code class="px-1 rounded bg-slate-100 dark:bg-slate-800">?anchorList=</code>, and persistent daily GMP history via <code class="px-1 rounded bg-slate-100 dark:bg-slate-800">?gmpHistory=</code>.
       </p>
       <div>
         <label for="apiUrlInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Worker URL (GET)</label>
@@ -319,6 +319,7 @@
       let updatedIds = new Set();
       const docsCache = new Map();
       const anchorAllocCache = new Map();
+      const detailsCache = new Map();
 
       // DOM refs
       const tableBody = document.getElementById('ipoTableBody');
@@ -441,6 +442,7 @@
       function mapStatus(code, open, close, listing) {
         const c = String(code || '').toUpperCase();
         if (c === 'LP' || c === 'LN' || c === 'L') return 'Listed';
+        if (c === 'CT' || c === 'O') return 'Open Now';
 
         const today = todayKey();
         const openKey = toDateKey(open);
@@ -455,7 +457,6 @@
         }
         if (openKey && today >= openKey) return 'Open Now';
 
-        if (c === 'O') return 'Open Now';
         if (c === 'C') return 'Closed';
         return 'Upcoming';
       }
@@ -514,7 +515,7 @@
         }
       });
 
-      // Normalize Worker item (keeps item.url internally for ?anchorList= lookup)
+      // Normalize Worker item (keeps item.url internally for ?anchorList= & ?details= lookup)
       function normalizeWorkerItem(raw) {
         const price = typeof raw.price === 'number' && raw.price > 0 ? raw.price : null;
         const lot = typeof raw.lot === 'number' && raw.lot > 0 ? raw.lot : null;
@@ -630,6 +631,61 @@
       });
 
       document.getElementById('refreshNowBtn').addEventListener('click', () => fetchLiveFeed(true));
+
+      // On-demand KPIs & Strengths/Risks Lookup via Worker (?details=)
+      async function fetchIpoDetails(item) {
+        if (!item.url) throw new Error('No detail URL');
+        const targetUrl = item.url.replace(/\/(gmp|subscription)\//i, '/ipo/');
+        if (detailsCache.has(targetUrl)) return detailsCache.get(targetUrl);
+
+        const res = await fetch(`${apiUrl}/?details=${encodeURIComponent(targetUrl)}`);
+        if (!res.ok) throw new Error(`Details HTTP ${res.status}`);
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Failed');
+
+        detailsCache.set(targetUrl, data);
+        return data;
+      }
+
+      function hydrateLotKpiTab(item) {
+        const kpiGrid = document.getElementById('liveKpiGrid');
+        const prosBox = document.getElementById('liveAdvantagesList');
+        const consBox = document.getElementById('liveDisadvantagesList');
+        if (!kpiGrid || !prosBox || !consBox) return;
+
+        fetchIpoDetails(item)
+          .then(data => {
+            if (activeDetailId !== item.id || activeDetailTab !== 'lot') return;
+
+            const kpis = Array.isArray(data.kpis) ? data.kpis : [];
+            if (kpis.length) {
+              kpiGrid.innerHTML = kpis.map(k => `
+                <div class="rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
+                  <div class="text-[11px] uppercase font-semibold text-slate-400">${esc(k.label)}</div>
+                  <div class="text-lg font-extrabold tabular-nums mt-1 text-slate-900 dark:text-white">${esc(k.value)}</div>
+                </div>
+              `).join('');
+            } else {
+              kpiGrid.innerHTML = `<div class="col-span-full text-xs text-slate-400 py-2">Additional KPIs not published on the source page yet.</div>`;
+            }
+
+            const adv = Array.isArray(data.advantages) ? data.advantages : [];
+            prosBox.innerHTML = adv.length
+              ? adv.map(t => `<li class="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300 leading-relaxed"><span class="text-emerald-500 mt-0.5 shrink-0">✓</span><span>${esc(t)}</span></li>`).join('')
+              : `<li class="text-xs text-slate-400">No strengths/advantages listed yet.</li>`;
+
+            const dis = Array.isArray(data.disadvantages) ? data.disadvantages : [];
+            consBox.innerHTML = dis.length
+              ? dis.map(t => `<li class="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300 leading-relaxed"><span class="text-rose-500 mt-0.5 shrink-0">⚠</span><span>${esc(t)}</span></li>`).join('')
+              : `<li class="text-xs text-slate-400">No risks/disadvantages listed yet.</li>`;
+          })
+          .catch(() => {
+            if (activeDetailId !== item.id || activeDetailTab !== 'lot') return;
+            kpiGrid.innerHTML = `<div class="col-span-full text-xs text-slate-400 py-2">Could not load extra KPIs right now.</div>`;
+            prosBox.innerHTML = `<li class="text-xs text-slate-400">Unavailable right now.</li>`;
+            consBox.innerHTML = `<li class="text-xs text-slate-400">Unavailable right now.</li>`;
+          });
+      }
 
       // On-demand IPOJi Docs Lookup via Worker (?docs=)
       async function fetchIpoDocs(item) {
@@ -1206,6 +1262,29 @@
                 <div class="text-xl font-extrabold tabular-nums mt-1">${item.minInv ? fmtInr(item.minInv) : 'TBA'}</div>
               </div>
             </div>
+
+            <div class="space-y-2.5">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Key Financial KPIs</h3>
+              <div id="liveKpiGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <div class="col-span-full text-xs text-slate-400 py-2">Loading ROE, ROCE, EPS, Debt/Equity &amp; more...</div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="rounded-2xl border border-emerald-200/80 dark:border-emerald-900/60 bg-emerald-50/40 dark:bg-emerald-950/20 p-4 space-y-2.5">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">Advantages (Strengths)</h3>
+                <ul id="liveAdvantagesList" class="space-y-2">
+                  <li class="text-xs text-slate-400">Loading strengths...</li>
+                </ul>
+              </div>
+              <div class="rounded-2xl border border-rose-200/80 dark:border-rose-900/60 bg-rose-50/40 dark:bg-rose-950/20 p-4 space-y-2.5">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300">Disadvantages (Risks)</h3>
+                <ul id="liveDisadvantagesList" class="space-y-2">
+                  <li class="text-xs text-slate-400">Loading risks...</li>
+                </ul>
+              </div>
+            </div>
+
             <div class="rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
               <div class="px-4 py-3 bg-slate-50 dark:bg-slate-850 text-xs font-bold uppercase tracking-wider text-slate-400">Lot Size Calculator</div>
               ${lotRows.length ? `<table class="w-full text-xs text-left">
@@ -1220,6 +1299,7 @@
                 </tbody>
               </table>` : `<div class="p-4 text-xs text-slate-400">Lot size &amp; issue price not announced yet.</div>`}
             </div>`;
+          hydrateLotKpiTab(item);
         } else if (activeDetailTab === 'docs') {
           detailBody.innerHTML = `
             <div class="rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
