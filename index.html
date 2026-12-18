@@ -425,12 +425,38 @@
         if (isNaN(d.getTime())) return iso;
         return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
       }
-      function mapStatus(code) {
+      function toDateKey(val) {
+        if (!val || typeof val !== 'string') return '';
+        const trimmed = val.trim();
+        const isoMatch = trimmed.match(/^(\d{4}-\d{2}-\d{2})/);
+        if (isoMatch) return isoMatch[1];
+
+        const parsed = new Date(trimmed);
+        if (Number.isNaN(parsed.getTime())) return '';
+        const yyyy = parsed.getFullYear();
+        const mm = String(parsed.getMonth() + 1).padStart(2, '0');
+        const dd = String(parsed.getDate()).padStart(2, '0');
+        return `${yyyy}-${mm}-${dd}`;
+      }
+      function mapStatus(code, open, close, listing) {
         const c = String(code || '').toUpperCase();
-        if (c === 'O') return 'Open Now';
-        if (c === 'U') return 'Upcoming';
-        if (c === 'C') return 'Closed';
         if (c === 'LP' || c === 'LN' || c === 'L') return 'Listed';
+
+        const today = todayKey();
+        const openKey = toDateKey(open);
+        const closeKey = toDateKey(close);
+        const listingKey = toDateKey(listing);
+
+        if (listingKey && today >= listingKey) return 'Listed';
+        if (openKey && closeKey) {
+          if (today >= openKey && today <= closeKey) return 'Open Now';
+          if (today > closeKey) return 'Closed';
+          if (today < openKey) return 'Upcoming';
+        }
+        if (openKey && today >= openKey) return 'Open Now';
+
+        if (c === 'O') return 'Open Now';
+        if (c === 'C') return 'Closed';
         return 'Upcoming';
       }
       function getStatusBadge(item) {
@@ -495,7 +521,7 @@
         const gmp = typeof raw.gmp === 'number' ? raw.gmp : null;
         const gmpPercent = typeof raw.gmpPercent === 'number' ? raw.gmpPercent : (price && gmp !== null ? +((gmp / price) * 100).toFixed(2) : null);
         const category = String(raw.category || 'IPO').toUpperCase() === 'SME' ? 'SME' : 'IPO';
-        const statusLabel = mapStatus(raw.status);
+        const statusLabel = mapStatus(raw.status, raw.open, raw.close, raw.listing);
         return {
           id: String(raw.id || raw.name),
           name: String(raw.name || '').trim(),
