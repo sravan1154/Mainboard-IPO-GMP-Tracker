@@ -240,10 +240,11 @@
           <span>← Back to All IPOs</span>
         </button>
         <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-          <span id="dAutoRefreshBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300 font-semibold">
+          <button id="dAutoRefreshBadge" type="button" title="Click to sync now"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70 font-semibold tabular-nums hover:opacity-90 transition-opacity cursor-pointer">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
             Live 60s Sync
-          </span>
+          </button>
         </div>
       </div>
 
@@ -341,6 +342,9 @@
       let activeDetailTab = 'gmpsub';
       let autoRefreshEnabled = true;
       let secondsLeft = REFRESH_INTERVAL;
+      let lastSyncAt = 0;
+      let nextRefreshAt = Date.now() + REFRESH_INTERVAL * 1000;
+      let isSyncing = false;
       let apiUrl = loadApiUrl();
       let prevGmpMap = new Map();
       let updatedIds = new Set();
@@ -580,7 +584,36 @@
         };
       }
 
+      function formatLastSyncedClock() {
+        if (!lastSyncAt) return 'Loading...';
+        return new Date(lastSyncAt).toLocaleTimeString('en-IN', {
+          hour: '2-digit', minute: '2-digit', second: '2-digit'
+        });
+      }
+
+      function updateCountdownUi() {
+        const remaining = autoRefreshEnabled
+          ? Math.max(0, Math.ceil((nextRefreshAt - Date.now()) / 1000))
+          : 0;
+        secondsLeft = remaining;
+
+        document.getElementById('countdownText').textContent = autoRefreshEnabled
+          ? `Refreshing in ${remaining}s...`
+          : 'Auto-refresh paused';
+
+        const detailBadge = document.getElementById('dAutoRefreshBadge');
+        if (detailBadge) {
+          const syncClock = formatLastSyncedClock();
+          detailBadge.innerHTML = autoRefreshEnabled
+            ? `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>Live 60s Sync • ${remaining}s • ${syncClock}`
+            : `Auto-Refresh Off • ${syncClock}`;
+        }
+      }
+
       async function fetchLiveFeed(isManual = false) {
+        if (isSyncing) return;
+        isSyncing = true;
+
         const icon = document.getElementById('refreshIcon');
         const badge = document.getElementById('feedModeBadge');
         icon.classList.add('animate-spin');
@@ -604,12 +637,11 @@
           });
 
           ipos = normalized;
+          lastSyncAt = Date.now();
           saveCachedIpos(ipos);
           recordGmpSnapshots(ipos);
 
-          document.getElementById('lastUpdated').textContent = new Date().toLocaleTimeString('en-IN', {
-            hour: '2-digit', minute: '2-digit', second: '2-digit'
-          });
+          document.getElementById('lastUpdated').textContent = formatLastSyncedClock();
           badge.textContent = `Live • ${ipos.length} IPOs`;
           badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[11px] font-medium';
 
@@ -622,23 +654,31 @@
           badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-[11px] font-medium';
           if (isManual) toast('Failed to reach Worker endpoint', true);
         } finally {
-          secondsLeft = REFRESH_INTERVAL;
+          isSyncing = false;
+          nextRefreshAt = Date.now() + REFRESH_INTERVAL * 1000;
           updateCountdownUi();
           setTimeout(() => icon.classList.remove('animate-spin'), 400);
         }
       }
 
-      function updateCountdownUi() {
-        document.getElementById('countdownText').textContent = autoRefreshEnabled
-          ? `Refreshing in ${secondsLeft}s...`
-          : 'Auto-refresh paused';
+      function syncIfStale() {
+        if (!autoRefreshEnabled) return;
+        const now = Date.now();
+        const elapsed = now - lastSyncAt;
+        if (!lastSyncAt || elapsed >= REFRESH_INTERVAL * 1000 || now >= nextRefreshAt) {
+          fetchLiveFeed(false);
+        } else {
+          updateCountdownUi();
+        }
       }
 
       setInterval(() => {
         if (!autoRefreshEnabled) return;
-        secondsLeft -= 1;
-        if (secondsLeft <= 0) fetchLiveFeed(false);
-        else updateCountdownUi();
+        if (Date.now() >= nextRefreshAt) {
+          fetchLiveFeed(false);
+        } else {
+          updateCountdownUi();
+        }
       }, 1000);
 
       document.getElementById('autoRefreshToggle').addEventListener('click', () => {
@@ -650,6 +690,7 @@
           label.textContent = 'Auto-Refresh: ON';
           dot.classList.remove('hidden');
           btn.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full font-semibold transition-colors bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70';
+          nextRefreshAt = Date.now() + REFRESH_INTERVAL * 1000;
         } else {
           label.textContent = 'Auto-Refresh: OFF';
           dot.classList.add('hidden');
@@ -659,6 +700,7 @@
       });
 
       document.getElementById('refreshNowBtn').addEventListener('click', () => fetchLiveFeed(true));
+      document.getElementById('dAutoRefreshBadge').addEventListener('click', () => fetchLiveFeed(true));
 
       // On-demand KPIs, Reservation, Objectives & Registrar Lookup via Worker (?details=)
       async function fetchIpoDetails(item) {
@@ -1267,6 +1309,7 @@
             ? 'detail-tab px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 bg-slate-900 text-white dark:bg-emerald-600'
             : 'detail-tab px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800';
         });
+        updateCountdownUi();
       }
 
       function renderSubscriptionCard(item) {
@@ -1701,10 +1744,15 @@
         fetchLiveFeed(true);
       });
 
-      // Init
+      // Init & Resume Catch-Up
+      updateCountdownUi();
       render();
       syncFromHash();
       window.addEventListener('hashchange', syncFromHash);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') syncIfStale();
+      });
+      window.addEventListener('pageshow', syncIfStale);
       fetchLiveFeed(false);
     })();
   </script>
