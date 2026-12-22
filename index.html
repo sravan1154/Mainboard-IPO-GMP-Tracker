@@ -40,8 +40,8 @@
   <!-- Toast Container -->
   <div id="toastContainer" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 pointer-events-none"></div>
 
-  <!-- Main Container -->
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7">
+  <!-- Main Dashboard View -->
+  <div id="dashboardView" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7">
 
     <!-- Header -->
     <header class="flex flex-col gap-4 pb-5 border-b border-slate-200 dark:border-slate-800">
@@ -215,57 +215,66 @@
     </footer>
   </div>
 
-  <!-- Rich Tabbed IPO Detail Drawer (IPO Ji–style) -->
-  <div id="detailModal" class="hidden fixed inset-0 z-40 flex items-center justify-center md:justify-end bg-slate-950/70 backdrop-blur-sm">
-    <div class="w-full max-w-3xl h-full md:h-[100vh] bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden">
-      <!-- Detail Header -->
-      <div class="p-5 sm:p-6 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-850/60 shrink-0">
-        <div class="flex items-start justify-between gap-3">
-          <div>
-            <div class="flex flex-wrap items-center gap-2 mb-1.5">
-              <span id="dStatusBadge"></span>
-              <span id="dCategoryBadge"></span>
-            </div>
-            <h2 id="dName" class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-tight"></h2>
-          </div>
-          <button id="closeDetailBtn" type="button" aria-label="Close detail view"
-            class="w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-500 hover:text-slate-900 dark:hover:text-white flex items-center justify-center shrink-0">
-            ✕
-          </button>
-        </div>
-
-        <!-- Quick Header Stats -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-4">
-          <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-2.5">
-            <div class="text-[10px] uppercase font-semibold text-slate-400">Issue Size</div>
-            <div id="dIssueSize" class="text-sm font-bold tabular-nums text-slate-900 dark:text-white mt-0.5">—</div>
-          </div>
-          <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-2.5">
-            <div class="text-[10px] uppercase font-semibold text-slate-400">Issue Price</div>
-            <div id="dPriceBand" class="text-sm font-bold tabular-nums text-slate-900 dark:text-white mt-0.5">—</div>
-          </div>
-          <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-2.5">
-            <div class="text-[10px] uppercase font-semibold text-slate-400">GMP / Est. Gain</div>
-            <div id="dGmpGain" class="text-sm font-bold tabular-nums text-emerald-600 dark:text-emerald-400 mt-0.5">—</div>
-          </div>
-          <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-2.5">
-            <div class="text-[10px] uppercase font-semibold text-slate-400">Subscription</div>
-            <div id="dTotalSub" class="text-sm font-bold tabular-nums text-sky-600 dark:text-sky-400 mt-0.5">—</div>
-          </div>
-        </div>
-
-        <!-- Tabs -->
-        <div id="detailTabs" class="flex items-center gap-1.5 overflow-x-auto mt-4 -mb-5 pb-3">
-          <button data-dtab="gmpsub" class="detail-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors">GMP &amp; Subscription</button>
-          <button data-dtab="allotment" class="detail-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors">Allotment</button>
-          <button data-dtab="overview" class="detail-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors">Overview &amp; Timeline</button>
-          <button data-dtab="lot" class="detail-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors">Lot Calculator &amp; KPIs</button>
-          <button data-dtab="docs" class="detail-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors">Documents &amp; Anchor</button>
+  <!-- Full-Page IPO Detail View -->
+  <div id="detailModal" class="hidden min-h-screen bg-slate-50 dark:bg-slate-950">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 space-y-5">
+      <!-- Top Navigation Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <button id="closeDetailBtn" type="button"
+          class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+          <span>← Back to All IPOs</span>
+        </button>
+        <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+          <span id="dAutoRefreshBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300 font-semibold">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            Live 60s Sync
+          </span>
         </div>
       </div>
 
-      <!-- Tab Content -->
-      <div id="detailBody" class="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5"></div>
+      <!-- Detail Card -->
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+        <!-- Detail Header -->
+        <div class="p-5 sm:p-6 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-850/60">
+          <div class="flex flex-wrap items-center gap-2 mb-2">
+            <span id="dStatusBadge"></span>
+            <span id="dCategoryBadge"></span>
+          </div>
+          <h2 id="dName" class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white leading-tight"></h2>
+
+          <!-- Quick Header Stats -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5">
+            <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3">
+              <div class="text-[10px] uppercase font-semibold text-slate-400">Issue Size</div>
+              <div id="dIssueSize" class="text-base font-bold tabular-nums text-slate-900 dark:text-white mt-0.5">—</div>
+            </div>
+            <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3">
+              <div class="text-[10px] uppercase font-semibold text-slate-400">Issue Price</div>
+              <div id="dPriceBand" class="text-base font-bold tabular-nums text-slate-900 dark:text-white mt-0.5">—</div>
+            </div>
+            <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3">
+              <div class="text-[10px] uppercase font-semibold text-slate-400">GMP / Est. Gain</div>
+              <div id="dGmpGain" class="text-base font-bold tabular-nums text-emerald-600 dark:text-emerald-400 mt-0.5">—</div>
+            </div>
+            <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3">
+              <div class="text-[10px] uppercase font-semibold text-slate-400">Subscription</div>
+              <div id="dTotalSub" class="text-base font-bold tabular-nums text-sky-600 dark:text-sky-400 mt-0.5">—</div>
+            </div>
+          </div>
+
+          <!-- Tabs -->
+          <div id="detailTabs" class="flex items-center gap-1.5 overflow-x-auto mt-5 -mb-5 pb-3">
+            <button data-dtab="gmpsub" class="detail-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors">GMP &amp; Subscription</button>
+            <button data-dtab="allotment" class="detail-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors">Allotment</button>
+            <button data-dtab="overview" class="detail-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors">Overview &amp; Timeline</button>
+            <button data-dtab="lot" class="detail-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors">Lot Calculator &amp; KPIs</button>
+            <button data-dtab="docs" class="detail-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors">Documents &amp; Anchor</button>
+          </div>
+        </div>
+
+        <!-- Tab Content -->
+        <div id="detailBody" class="p-5 sm:p-6 space-y-5"></div>
+      </div>
     </div>
   </div>
 
@@ -325,6 +334,7 @@
       const detailsCache = new Map();
 
       // DOM refs
+      const dashboardView = document.getElementById('dashboardView');
       const tableBody = document.getElementById('ipoTableBody');
       const cardList = document.getElementById('ipoCardList');
       const emptyDesktop = document.getElementById('emptyStateDesktop');
@@ -1182,6 +1192,7 @@
           if (activeDetailId) {
             destroyCharts();
             detailModal.classList.add('hidden');
+            dashboardView.classList.remove('hidden');
             activeDetailId = null;
           }
           return;
@@ -1189,24 +1200,24 @@
         const [idPart, tabPart] = raw.split('/');
         const id = decodeURIComponent(idPart || '');
         const tab = VALID_TABS.has(tabPart) ? tabPart : 'gmpsub';
-        if (!id) return;
-
-        const exists = ipos.some(i => i.id === id);
-        if (!exists) return;
+        if (!id || !ipos.some(i => i.id === id)) return;
 
         activeDetailId = id;
         activeDetailTab = tab;
-        renderDetailBody();
+        dashboardView.classList.add('hidden');
         detailModal.classList.remove('hidden');
+        renderDetailBody();
       }
 
-      // Detail Drawer
+      // Full-Page Detail View
       function openDetail(id) {
         activeDetailId = id;
         activeDetailTab = 'gmpsub';
         updateHash(id, activeDetailTab);
-        renderDetailBody();
+        dashboardView.classList.add('hidden');
         detailModal.classList.remove('hidden');
+        renderDetailBody();
+        window.scrollTo({ top: 0, behavior: 'instant' });
       }
 
       function renderDetailHeader() {
@@ -1224,8 +1235,8 @@
 
         document.querySelectorAll('.detail-tab').forEach(btn => {
           btn.className = btn.dataset.dtab === activeDetailTab
-            ? 'detail-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap bg-slate-900 text-white dark:bg-emerald-600'
-            : 'detail-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800';
+            ? 'detail-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap bg-slate-900 text-white dark:bg-emerald-600'
+            : 'detail-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800';
         });
       }
 
@@ -1347,7 +1358,7 @@
                     <button type="button" data-gmp-mode="pct" class="gmp-mode-btn px-2.5 py-1 rounded-md transition-colors ${gmpChartMode === 'pct' ? 'bg-white dark:bg-slate-700 text-sky-600 dark:text-sky-400 shadow-sm' : 'text-slate-500 dark:text-slate-400'}">Est. Gain %</button>
                   </div>
                 </div>
-                ${series.length ? `<div class="relative h-44 w-full"><canvas id="gmpTrendCanvas"></canvas></div>` : `<div id="gmpTrendEmpty" class="text-xs text-slate-400 py-6 text-center">No daily GMP snapshot recorded yet. Sync once to start building the trend line.</div>`}
+                ${series.length ? `<div class="relative h-48 w-full"><canvas id="gmpTrendCanvas"></canvas></div>` : `<div id="gmpTrendEmpty" class="text-xs text-slate-400 py-6 text-center">No daily GMP snapshot recorded yet. Sync once to start building the trend line.</div>`}
               </div>
             </div>
 
@@ -1375,7 +1386,7 @@
               if (metaEl) metaEl.textContent = `${updatedSeries.length} daily snapshot${updatedSeries.length === 1 ? '' : 's'} synced via KV`;
               const emptyEl = document.getElementById('gmpTrendEmpty');
               if (emptyEl && updatedSeries.length) {
-                emptyEl.outerHTML = `<div class="relative h-44 w-full"><canvas id="gmpTrendCanvas"></canvas></div>`;
+                emptyEl.outerHTML = `<div class="relative h-48 w-full"><canvas id="gmpTrendCanvas"></canvas></div>`;
               }
               renderGmpChart(item);
             })
@@ -1522,7 +1533,7 @@
 
             <div class="space-y-2.5">
               <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Key Financial KPIs</h3>
-              <div id="liveKpiGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div id="liveKpiGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
                 <div class="col-span-full text-xs text-slate-400 py-2">Loading ROE, ROCE, EPS, Market Cap &amp; more...</div>
               </div>
             </div>
@@ -1598,11 +1609,11 @@
       function closeDetail() {
         destroyCharts();
         detailModal.classList.add('hidden');
+        dashboardView.classList.remove('hidden');
         activeDetailId = null;
         updateHash(null);
       }
       document.getElementById('closeDetailBtn').addEventListener('click', closeDetail);
-      detailModal.addEventListener('click', e => { if (e.target === detailModal) closeDetail(); });
       document.querySelectorAll('.detail-tab').forEach(btn => {
         btn.addEventListener('click', () => {
           activeDetailTab = btn.dataset.dtab;
