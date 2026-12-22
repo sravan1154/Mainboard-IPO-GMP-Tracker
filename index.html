@@ -300,6 +300,7 @@
       const CACHE_KEY = 'live_ipo_cache_v8';
       const GMP_HIST_KEY = 'live_ipo_gmp_history_v1';
       const REFRESH_INTERVAL = 60;
+      const VALID_TABS = new Set(['gmpsub', 'allotment', 'overview', 'lot', 'docs']);
 
       // State
       let ipos = loadCachedIpos();
@@ -592,6 +593,7 @@
 
           render();
           if (activeDetailId) renderDetailBody();
+          else syncFromHash();
           if (isManual) toast(`Synced ${ipos.length} live Mainboard & SME IPOs`);
         } catch (err) {
           badge.textContent = 'Sync Error (Cached)';
@@ -1163,10 +1165,46 @@
         `).join('');
       }
 
+      // Hash Routing Helpers
+      function updateHash(id, tab) {
+        if (!id) {
+          history.replaceState(null, '', window.location.pathname + window.location.search);
+          return;
+        }
+        const safeTab = VALID_TABS.has(tab) ? tab : 'gmpsub';
+        const next = `#${encodeURIComponent(id)}/${encodeURIComponent(safeTab)}`;
+        if (window.location.hash !== next) history.pushState(null, '', next);
+      }
+
+      function syncFromHash() {
+        const raw = window.location.hash.replace(/^#/, '');
+        if (!raw) {
+          if (activeDetailId) {
+            destroyCharts();
+            detailModal.classList.add('hidden');
+            activeDetailId = null;
+          }
+          return;
+        }
+        const [idPart, tabPart] = raw.split('/');
+        const id = decodeURIComponent(idPart || '');
+        const tab = VALID_TABS.has(tabPart) ? tabPart : 'gmpsub';
+        if (!id) return;
+
+        const exists = ipos.some(i => i.id === id);
+        if (!exists) return;
+
+        activeDetailId = id;
+        activeDetailTab = tab;
+        renderDetailBody();
+        detailModal.classList.remove('hidden');
+      }
+
       // Detail Drawer
       function openDetail(id) {
         activeDetailId = id;
         activeDetailTab = 'gmpsub';
+        updateHash(id, activeDetailTab);
         renderDetailBody();
         detailModal.classList.remove('hidden');
       }
@@ -1561,11 +1599,16 @@
         destroyCharts();
         detailModal.classList.add('hidden');
         activeDetailId = null;
+        updateHash(null);
       }
       document.getElementById('closeDetailBtn').addEventListener('click', closeDetail);
       detailModal.addEventListener('click', e => { if (e.target === detailModal) closeDetail(); });
       document.querySelectorAll('.detail-tab').forEach(btn => {
-        btn.addEventListener('click', () => { activeDetailTab = btn.dataset.dtab; renderDetailBody(); });
+        btn.addEventListener('click', () => {
+          activeDetailTab = btn.dataset.dtab;
+          updateHash(activeDetailId, activeDetailTab);
+          renderDetailBody();
+        });
       });
 
       function onContainerClick(e) {
@@ -1620,6 +1663,8 @@
 
       // Init
       render();
+      syncFromHash();
+      window.addEventListener('hashchange', syncFromHash);
       fetchLiveFeed(false);
     })();
   </script>
