@@ -30,6 +30,8 @@
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.55); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .tabular-nums { font-variant-numeric: tabular-nums; }
     @keyframes flashGreen { 0% { background-color: rgba(16,185,129,0.22); } 100% { background-color: transparent; } }
     .flash-update { animation: flashGreen 1.2s ease-out; }
@@ -46,33 +48,46 @@
     <!-- Header -->
     <header class="flex flex-col gap-4 pb-5 border-b border-slate-200 dark:border-slate-800">
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-        <div class="flex items-center gap-3.5">
-          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-lg shadow-emerald-500/20 shrink-0">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8M14 7h7v7" />
+        <div class="flex items-center justify-between gap-3.5">
+          <div class="flex items-center gap-3.5 min-w-0">
+            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-lg shadow-emerald-500/20 shrink-0">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8M14 7h7v7" />
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white truncate">
+                Live IPO &amp; GMP Tracker
+              </h1>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 truncate">
+                GMP &amp; Anchor via InvestorGain • Live Subscription &amp; Filings via IPO Ji
+              </p>
+            </div>
+          </div>
+
+          <!-- Mobile Theme Toggle -->
+          <button id="themeToggleMobile" type="button" aria-label="Toggle theme"
+            class="sm:hidden inline-flex items-center justify-center w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0">
+            <svg class="icon-sun w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.364 6.364l-1.414-1.414M7.05 7.05L5.636 5.636m12.728 0l-1.414 1.414M7.05 16.95l-1.414 1.414M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
             </svg>
-          </div>
-          <div>
-            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-              Live IPO &amp; GMP Tracker
-            </h1>
-            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-              GMP &amp; Anchor via InvestorGain • Live Subscription &amp; Filings via IPO Ji
-            </p>
-          </div>
+            <svg class="icon-moon w-4 h-4 text-slate-600 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z" />
+            </svg>
+          </button>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
           <!-- Mainboard / SME / All Switcher -->
-          <div id="segmentToggle" class="inline-flex items-center p-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
-            <button data-segment="IPO" type="button" class="seg-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">Mainboard <span class="seg-count opacity-75">0</span></button>
-            <button data-segment="SME" type="button" class="seg-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">SME <span class="seg-count opacity-75">0</span></button>
-            <button data-segment="ALL" type="button" class="seg-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">All <span class="seg-count opacity-75">0</span></button>
+          <div id="segmentToggle" class="no-scrollbar inline-flex items-center p-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-x-auto max-w-full">
+            <button data-segment="IPO" type="button" class="seg-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-all">Mainboard <span class="seg-count opacity-75">0</span></button>
+            <button data-segment="SME" type="button" class="seg-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-all">SME <span class="seg-count opacity-75">0</span></button>
+            <button data-segment="ALL" type="button" class="seg-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-all">All <span class="seg-count opacity-75">0</span></button>
           </div>
 
           <!-- API Feed Button -->
           <button id="apiSettingsBtn" type="button"
-            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0">
             <svg class="w-4 h-4 text-sky-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
               <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -80,13 +95,13 @@
             <span>API Feed</span>
           </button>
 
-          <!-- Theme Toggle -->
+          <!-- Desktop/Tablet Theme Toggle -->
           <button id="themeToggle" type="button" aria-label="Toggle theme"
-            class="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
-            <svg id="iconSun" class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            class="hidden sm:inline-flex items-center justify-center w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0">
+            <svg class="icon-sun w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.364 6.364l-1.414-1.414M7.05 7.05L5.636 5.636m12.728 0l-1.414 1.414M7.05 16.95l-1.414 1.414M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
             </svg>
-            <svg id="iconMoon" class="w-4 h-4 text-slate-600 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <svg class="icon-moon w-4 h-4 text-slate-600 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z" />
             </svg>
           </button>
@@ -150,12 +165,12 @@
 
     <!-- Status Filter Tabs, Search & Sort -->
     <section class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between mb-4">
-      <div id="filterTabs" class="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0">
-        <button data-filter="all" class="filter-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all">All <span class="tab-count ml-1 opacity-75">0</span></button>
-        <button data-filter="Open Now" class="filter-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all">Open Now <span class="tab-count ml-1 opacity-75">0</span></button>
-        <button data-filter="Upcoming" class="filter-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all">Upcoming <span class="tab-count ml-1 opacity-75">0</span></button>
-        <button data-filter="Closed" class="filter-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all">Closed <span class="tab-count ml-1 opacity-75">0</span></button>
-        <button data-filter="Listed" class="filter-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all">Listed <span class="tab-count ml-1 opacity-75">0</span></button>
+      <div id="filterTabs" class="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+        <button data-filter="all" class="filter-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-all">All <span class="tab-count ml-1 opacity-75">0</span></button>
+        <button data-filter="Open Now" class="filter-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-all">Open Now <span class="tab-count ml-1 opacity-75">0</span></button>
+        <button data-filter="Upcoming" class="filter-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-all">Upcoming <span class="tab-count ml-1 opacity-75">0</span></button>
+        <button data-filter="Closed" class="filter-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-all">Closed <span class="tab-count ml-1 opacity-75">0</span></button>
+        <button data-filter="Listed" class="filter-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-all">Listed <span class="tab-count ml-1 opacity-75">0</span></button>
       </div>
 
       <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
@@ -263,12 +278,12 @@
           </div>
 
           <!-- Tabs -->
-          <div id="detailTabs" class="flex items-center gap-1.5 overflow-x-auto mt-5 -mb-5 pb-3">
-            <button data-dtab="gmpsub" class="detail-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors">GMP &amp; Subscription</button>
-            <button data-dtab="allotment" class="detail-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors">Allotment</button>
-            <button data-dtab="overview" class="detail-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors">Overview &amp; Timeline</button>
-            <button data-dtab="lot" class="detail-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors">Lot Calculator &amp; KPIs</button>
-            <button data-dtab="docs" class="detail-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors">Documents &amp; Anchor</button>
+          <div id="detailTabs" class="no-scrollbar flex items-center gap-1.5 overflow-x-auto mt-5 -mb-5 pb-3">
+            <button data-dtab="gmpsub" class="detail-tab px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors">GMP &amp; Sub</button>
+            <button data-dtab="allotment" class="detail-tab px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors">Allotment</button>
+            <button data-dtab="overview" class="detail-tab px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors">Overview</button>
+            <button data-dtab="lot" class="detail-tab px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors">Lot &amp; KPIs</button>
+            <button data-dtab="docs" class="detail-tab px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors">Docs &amp; Anchor</button>
           </div>
         </div>
 
@@ -482,25 +497,25 @@
       }
       function getStatusBadge(item) {
         if (item.statusLabel === 'Open Now') {
-          return `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Open Now</span>`;
+          return `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap shrink-0 bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Open Now</span>`;
         }
         if (item.statusLabel === 'Upcoming') {
-          return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-100 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300 border border-sky-200 dark:border-sky-800/70">Upcoming</span>`;
+          return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap shrink-0 bg-sky-100 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300 border border-sky-200 dark:border-sky-800/70">Upcoming</span>`;
         }
         if (item.statusLabel === 'Closed') {
-          return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-purple-100 text-purple-700 dark:bg-purple-950/70 dark:text-purple-300 border border-purple-200 dark:border-purple-800/70">Closed</span>`;
+          return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap shrink-0 bg-purple-100 text-purple-700 dark:bg-purple-950/70 dark:text-purple-300 border border-purple-200 dark:border-purple-800/70">Closed</span>`;
         }
         const isPos = item.rawStatus === 'LP' || (item.gmpPercent !== null && item.gmpPercent >= 0);
         const cls = isPos
           ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70'
           : 'bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300 border border-rose-200 dark:border-rose-800/70';
-        return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${cls}">Listed${item.rawStatus === 'LP' ? ' ↑' : item.rawStatus === 'LN' ? ' ↓' : ''}</span>`;
+        return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap shrink-0 border ${cls}">Listed${item.rawStatus === 'LP' ? ' ↑' : item.rawStatus === 'LN' ? ' ↓' : ''}</span>`;
       }
       function getCategoryBadge(cat) {
         if (cat === 'SME') {
-          return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">SME</span>`;
+          return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide whitespace-nowrap shrink-0 bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">SME</span>`;
         }
-        return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide bg-slate-200/80 text-slate-700 dark:bg-slate-800 dark:text-slate-300">Mainboard</span>`;
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide whitespace-nowrap shrink-0 bg-slate-200/80 text-slate-700 dark:bg-slate-800 dark:text-slate-300">Mainboard</span>`;
       }
       function toast(msg, isErr = false) {
         const c = document.getElementById('toastContainer');
@@ -515,22 +530,19 @@
       // Theme
       function applyTheme(mode) {
         const html = document.documentElement;
-        if (mode === 'light') {
-          html.classList.remove('dark');
-          document.getElementById('iconSun').classList.add('hidden');
-          document.getElementById('iconMoon').classList.remove('hidden');
-        } else {
-          html.classList.add('dark');
-          document.getElementById('iconSun').classList.remove('hidden');
-          document.getElementById('iconMoon').classList.add('hidden');
-        }
+        const isLight = mode === 'light';
+        html.classList.toggle('dark', !isLight);
+        document.querySelectorAll('.icon-sun').forEach(el => el.classList.toggle('hidden', isLight));
+        document.querySelectorAll('.icon-moon').forEach(el => el.classList.toggle('hidden', !isLight));
         try { localStorage.setItem(THEME_KEY, mode); } catch (e) {}
       }
       applyTheme((() => { try { return localStorage.getItem(THEME_KEY) || 'dark'; } catch (e) { return 'dark'; } })());
-      document.getElementById('themeToggle').addEventListener('click', () => {
+      function handleThemeToggle() {
         applyTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark');
         if (activeDetailId) renderDetailBody();
-      });
+      }
+      document.getElementById('themeToggle').addEventListener('click', handleThemeToggle);
+      document.getElementById('themeToggleMobile').addEventListener('click', handleThemeToggle);
 
       function normalizeWorkerItem(raw) {
         const price = typeof raw.price === 'number' && raw.price > 0 ? raw.price : null;
@@ -886,14 +898,14 @@
             ];
             listEl.innerHTML = entries.map(([lbl, href]) => href
               ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer"
-                  class="flex items-center justify-between p-3.5 rounded-xl border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/40 dark:bg-emerald-950/20 hover:border-emerald-400 dark:hover:border-emerald-600 transition-colors text-sm font-semibold">
-                  <span>${esc(lbl)}</span>
-                  <span class="text-xs text-emerald-600 dark:text-emerald-400">Open Filing ↗</span>
+                  class="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/40 dark:bg-emerald-950/20 hover:border-emerald-400 dark:hover:border-emerald-600 transition-colors text-sm font-semibold">
+                  <span class="min-w-0">${esc(lbl)}</span>
+                  <span class="text-xs text-emerald-600 dark:text-emerald-400 whitespace-nowrap shrink-0">Open Filing ↗</span>
                 </a>`
               : `<a href="${esc(sebiUrl)}" target="_blank" rel="noopener noreferrer"
-                  class="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600 transition-colors text-sm font-medium text-slate-500 dark:text-slate-400">
-                  <span>${esc(lbl)} <span class="text-[11px] font-normal">(Pending on IPOJi)</span></span>
-                  <span class="text-xs">SEBI Search ↗</span>
+                  class="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600 transition-colors text-sm font-medium text-slate-500 dark:text-slate-400">
+                  <span class="min-w-0">${esc(lbl)} <span class="text-[11px] font-normal">(Pending on IPOJi)</span></span>
+                  <span class="text-xs whitespace-nowrap shrink-0">SEBI Search ↗</span>
                 </a>`
             ).join('');
           })
@@ -928,15 +940,32 @@
 
             box.innerHTML = `
               <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 mb-4">
-                ${cards.map(([lbl, val]) => `
-                  <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-850 p-3">
+                ${cards.map(([lbl, val], idx) => `
+                  <div class="${idx === 4 ? 'col-span-2 sm:col-span-1 ' : ''}rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-850 p-3">
                     <div class="text-[10px] uppercase font-semibold text-slate-400">${esc(lbl)}</div>
                     <div class="text-sm font-bold tabular-nums text-slate-900 dark:text-white mt-0.5">${esc(val || '—')}</div>
                   </div>
                 `).join('')}
               </div>
               ${list.length ? `
-                <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700 max-h-96 overflow-y-auto">
+                <!-- Mobile Cards -->
+                <div class="sm:hidden space-y-2 max-h-96 overflow-y-auto pr-0.5">
+                  ${list.map(row => `
+                    <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-850/60 p-3 space-y-2">
+                      <div class="flex items-start gap-2">
+                        <span class="text-[10px] font-bold text-slate-400 tabular-nums mt-0.5 shrink-0">#${esc(row.rank)}</span>
+                        <div class="text-xs font-semibold text-sky-600 dark:text-sky-400 leading-snug">${esc(row.name)}</div>
+                      </div>
+                      <div class="grid grid-cols-3 gap-2 text-[11px] pt-1.5 border-t border-slate-200/70 dark:border-slate-700/70">
+                        <div><span class="block text-[9px] uppercase text-slate-400">Shares</span><span class="font-semibold tabular-nums">${esc(row.sharesAllotted)}</span></div>
+                        <div><span class="block text-[9px] uppercase text-slate-400">Amt (₹ Cr)</span><span class="font-bold tabular-nums">${esc(row.amountCr)}</span></div>
+                        <div class="text-right"><span class="block text-[9px] uppercase text-slate-400">Alloc %</span><span class="font-semibold tabular-nums">${esc(row.allocationPct)}</span></div>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+                <!-- Desktop Table -->
+                <div class="hidden sm:block overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700 max-h-96 overflow-y-auto">
                   <table class="w-full text-xs text-left">
                     <thead class="sticky top-0 bg-slate-100 dark:bg-slate-850 border-b border-slate-200 dark:border-slate-700 text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
                       <tr>
@@ -1054,8 +1083,8 @@
           const s = btn.dataset.segment;
           btn.querySelector('.seg-count').textContent = `(${segCounts[s] ?? 0})`;
           btn.className = s === currentSegment
-            ? 'seg-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-slate-900 text-white dark:bg-emerald-600 shadow-sm'
-            : 'seg-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800';
+            ? 'seg-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-all bg-slate-900 text-white dark:bg-emerald-600 shadow-sm'
+            : 'seg-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-all text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800';
         });
 
         const scoped = currentSegment === 'ALL' ? ipos : ipos.filter(i => i.category === currentSegment);
@@ -1074,8 +1103,8 @@
           const k = btn.dataset.filter;
           btn.querySelector('.tab-count').textContent = `(${tabCounts[k] ?? 0})`;
           btn.className = k === currentFilter
-            ? 'filter-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-slate-900 text-white dark:bg-emerald-600 shadow-sm'
-            : 'filter-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800';
+            ? 'filter-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-all bg-slate-900 text-white dark:bg-emerald-600 shadow-sm'
+            : 'filter-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-all bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800';
         });
       }
 
@@ -1156,15 +1185,15 @@
 
         cardList.innerHTML = visible.map(item => `
           <div data-open-detail="${esc(item.id)}" class="cursor-pointer rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 p-4 shadow-sm space-y-3 ${updatedIds.has(item.id) ? 'flash-update' : ''}">
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <div class="flex items-center gap-2 flex-wrap">
-                  <h3 class="font-bold text-slate-900 dark:text-white">${esc(item.name)}</h3>
+            <div class="flex items-start justify-between gap-2.5">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <h3 class="font-bold text-slate-900 dark:text-white leading-snug">${esc(item.name)}</h3>
                   ${getCategoryBadge(item.category)}
                 </div>
-                <p class="text-[11px] text-slate-400 mt-0.5">${item.open ? `${esc(fmtDate(item.open))} – ${esc(fmtDate(item.close))}` : 'Dates TBA'} • ${esc(item.size)}</p>
+                <p class="text-[11px] text-slate-400 mt-0.5 truncate">${item.open ? `${esc(fmtDate(item.open))} – ${esc(fmtDate(item.close))}` : 'Dates TBA'} • ${esc(item.size)}</p>
               </div>
-              ${getStatusBadge(item)}
+              <div class="shrink-0">${getStatusBadge(item)}</div>
             </div>
             <div class="grid grid-cols-3 gap-2 text-xs pt-2 border-t border-slate-100 dark:border-slate-800">
               <div><span class="text-slate-400 block text-[10px]">GMP</span><span class="font-bold tabular-nums">${item.gmp !== null ? fmtInr(item.gmp) : 'TBA'}</span></div>
@@ -1235,8 +1264,8 @@
 
         document.querySelectorAll('.detail-tab').forEach(btn => {
           btn.className = btn.dataset.dtab === activeDetailTab
-            ? 'detail-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap bg-slate-900 text-white dark:bg-emerald-600'
-            : 'detail-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800';
+            ? 'detail-tab px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 bg-slate-900 text-white dark:bg-emerald-600'
+            : 'detail-tab px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800';
         });
       }
 
@@ -1293,7 +1322,7 @@
                     <span class="w-16 text-right font-bold tabular-nums text-slate-800 dark:text-slate-200 shrink-0">${fmtSub(b.val)}</span>
                   </div>`;
               }).join('')}
-              <div class="flex items-center justify-between text-[10px] text-slate-400 pt-1">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-[10px] text-slate-400 pt-1">
                 <span>Bars capped at 10x • Vertical line marks 1x (fully subscribed)</span>
                 ${sd.applications ? `<span>Approx. Applications: <strong class="text-slate-700 dark:text-slate-200 tabular-nums">${esc(sd.applications)}</strong></span>` : ''}
               </div>
@@ -1340,7 +1369,7 @@
                   <div class="text-[10px] uppercase font-semibold text-slate-400">Est. Listing Price</div>
                   <div class="text-lg font-extrabold tabular-nums text-slate-900 dark:text-white mt-0.5">${estListing !== null ? fmtInr(estListing) : 'TBA'}</div>
                 </div>
-                <div class="rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-3">
+                <div class="col-span-2 sm:col-span-1 rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-3">
                   <div class="text-[10px] uppercase font-semibold text-slate-400">Max Recorded GMP</div>
                   <div class="text-lg font-extrabold tabular-nums text-slate-900 dark:text-white mt-0.5">${item.maxGmp !== null ? fmtInr(item.maxGmp) : 'TBA'}</div>
                 </div>
@@ -1481,7 +1510,7 @@
                 <div class="text-[11px] uppercase font-semibold text-slate-400">Max Recorded GMP</div>
                 <div class="text-base font-bold tabular-nums text-emerald-600 dark:text-emerald-400 mt-1">${item.maxGmp !== null ? fmtInr(item.maxGmp) : 'TBA'}</div>
               </div>
-              <div class="rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
+              <div class="col-span-2 sm:col-span-1 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
                 <div class="text-[11px] uppercase font-semibold text-slate-400">Anchor Investors</div>
                 <div class="text-base font-bold mt-1">${item.hasAnchor ? 'Confirmed ✅' : 'None / Pending'}</div>
               </div>
@@ -1525,7 +1554,7 @@
                 <div class="text-[11px] uppercase font-semibold text-slate-400">Lot Size</div>
                 <div class="text-xl font-extrabold tabular-nums mt-1">${ls ? `${ls} sh` : 'TBA'}</div>
               </div>
-              <div class="rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
+              <div class="col-span-2 sm:col-span-1 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
                 <div class="text-[11px] uppercase font-semibold text-slate-400">1 Lot Amount</div>
                 <div class="text-xl font-extrabold tabular-nums mt-1">${item.minInv ? fmtInr(item.minInv) : 'TBA'}</div>
               </div>
@@ -1567,7 +1596,7 @@
 
             <div class="rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
               <div class="px-4 py-3 bg-slate-50 dark:bg-slate-850 text-xs font-bold uppercase tracking-wider text-slate-400">Lot Size Calculator</div>
-              ${lotRows.length ? `<table class="w-full text-xs text-left">
+              ${lotRows.length ? `<div class="overflow-x-auto"><table class="w-full text-xs text-left">
                 <thead><tr class="border-b border-slate-200 dark:border-slate-800 text-slate-400"><th class="py-2.5 px-4">Category</th><th class="py-2.5 px-3">Lots</th><th class="py-2.5 px-3">Shares</th><th class="py-2.5 px-4 text-right">Amount</th></tr></thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                   ${lotRows.map(([cat, lots, sh, amt]) => `<tr>
@@ -1577,7 +1606,7 @@
                     <td class="py-2.5 px-4 text-right font-bold tabular-nums">${fmtInr(amt)}</td>
                   </tr>`).join('')}
                 </tbody>
-              </table>` : `<div class="p-4 text-xs text-slate-400">Lot size &amp; issue price not announced yet.</div>`}
+              </table></div>` : `<div class="p-4 text-xs text-slate-400">Lot size &amp; issue price not announced yet.</div>`}
             </div>`;
           hydrateLotKpiTab(item);
         } else if (activeDetailTab === 'docs') {
@@ -1592,7 +1621,7 @@
               <div class="flex items-center justify-between gap-2">
                 <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Anchor Investor Allocation</h3>
                 <a href="${esc(anchorDirectoryUrl)}" target="_blank" rel="noopener noreferrer"
-                  class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline">
+                  class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline whitespace-nowrap shrink-0">
                   All IPOs Directory ↗
                 </a>
               </div>
